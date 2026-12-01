@@ -292,4 +292,246 @@ fn test_oracle_initialization_and_crank() {
     println!("Closing crank reward verified");
     println!("Final vault balance: 0.098 SOL");
     println!("ORACLE INITIALIZATION AND CRANK TEST PASSED");
+
+    // Create an NFT in the Oracle-enabled collection.
+    let asset = Keypair::new();
+    let asset_key = asset.pubkey();
+    let recipient = caller.pubkey();
+
+    let create_asset = mpl_core::instructions::CreateV2Builder::new()
+        .asset(asset_key)
+        .collection(Some(collection_key))
+        .authority(Some(owner_key))
+        .payer(owner_key)
+        .owner(Some(owner_key))
+        .name("Oracle NFT #001".to_string())
+        .uri("https://example.com/nft.json".to_string())
+        .instruction();
+
+    send_instruction(
+        &mut svm,
+        &payer,
+        create_asset,
+        &[&asset],
+        "Create Oracle-enabled NFT",
+    );
+
+    let transfer_instruction = Instruction::new_with_bytes(
+        program_id,
+        &nft_staking_core::instruction::TransferNft {}.data(),
+        nft_staking_core::accounts::TransferNft {
+            owner: owner_key,
+            asset: asset_key,
+            collection: collection_key,
+            new_owner: recipient,
+            config,
+            oracle,
+            core_program: mpl_core::ID,
+            system_program: system_program::ID,
+        }
+        .to_account_metas(None),
+    );
+
+    // Helper for transactions expected to fail.
+    fn expect_failure(
+        svm: &mut LiteSVM,
+        payer: &Keypair,
+        instruction: Instruction,
+        description: &str,
+    ) {
+        svm.expire_blockhash();
+
+        let message = Message::new_with_blockhash(
+            &[instruction],
+            Some(&payer.pubkey()),
+            &svm.latest_blockhash(),
+        );
+
+        let transaction =
+            VersionedTransaction::try_new(VersionedMessage::Legacy(message), &[payer]).unwrap();
+
+        let result = svm.send_transaction(transaction);
+
+        assert!(result.is_err(), "Unexpected success: {}", description);
+
+        println!("REJECTED AS EXPECTED: {}", description);
+        println!("{:#?}", result.err().unwrap());
+    }
+
+    // Test 1: Transfer at 17:00 UTC must fail.
+    expect_failure(
+        &mut svm,
+        &payer,
+        transfer_instruction.clone(),
+        "Transfer outside permitted hours",
+    );
+
+    // Test 2: Direct Metaplex transfer must also fail.
+    let mut direct_transfer = mpl_core::instructions::TransferV1Builder::new()
+        .asset(asset_key)
+        .collection(Some(collection_key))
+        .payer(owner_key)
+        .authority(Some(owner_key))
+        .new_owner(recipient)
+        .system_program(Some(system_program::ID))
+        .instruction();
+
+    direct_transfer
+        .accounts
+        .push(anchor_lang::solana_program::instruction::AccountMeta::new_readonly(oracle, false));
+
+    expect_failure(
+        &mut svm,
+        &payer,
+        direct_transfer.clone(),
+        "Direct Core transfer with rejected Oracle",
+    );
+
+    let asset_data = svm.get_account(&asset_key).unwrap();
+
+    let asset_state = mpl_core::accounts::BaseAssetV1::from_bytes(&asset_data.data).unwrap();
+
+    assert_eq!(asset_state.owner, owner_key);
+
+    println!("NFT ownership preserved after rejected transfers");
+
+    // Test 3: Next day at 09:00, before updating Oracle.
+    clock.unix_timestamp = SECONDS_PER_DAY as i64 + ORACLE_OPEN_TIME as i64;
+
+    svm.set_sysvar(&clock);
+
+    expect_failure(
+        &mut svm,
+        &payer,
+        transfer_instruction.clone(),
+        "Transfer with stale rejected Oracle",
+    );
+
+    // Refresh Oracle using a permissionless caller.
+    let next_day_crank = Instruction::new_with_bytes(
+        program_id,
+        &nft_staking_core::instruction::UpdateOracle {}.data(),
+        nft_staking_core::accounts::UpdateOracle {
+            caller: recipient,
+            config,
+            oracle,
+            vault,
+            system_program: system_program::ID,
+        }
+        .to_account_metas(None),
+    );
+
+    send_instruction(
+        &mut svm,
+        &payer,
+        next_day_crank,
+        &[&caller],
+        "Next-day opening crank",
+    );
+
+    assert_eq!(
+        svm.get_account(&vault).unwrap().lamports,
+        funding_amount - 3 * CRANK_REWARD
+    );
+
+    // Test 4: Freeze the NFT by staking it.
+    let (stake_account, _) = Pubkey::find_program_address(
+        &[STAKE_SEED, config.as_ref(), asset_key.as_ref()],
+        &program_id,
+    );
+
+    let stake_instruction = Instruction::new_with_bytes(
+        program_id,
+        &nft_staking_core::instruction::Stake {}.data(),
+        nft_staking_core::accounts::Stake {
+            owner: owner_key,
+            asset: asset_key,
+            collection: collection_key,
+            config,
+            stake_account,
+            core_program: mpl_core::ID,
+            system_program: system_program::ID,
+        }
+        .to_account_metas(None),
+    );
+
+    send_instruction(
+        &mut svm,
+        &payer,
+        stake_instruction,
+        &[],
+        "Stake Oracle-enabled NFT",
+    );
+
+    expect_failure(
+        &mut svm,
+        &payer,
+        transfer_instruction.clone(),
+        "Transfer frozen NFT during permitted hours",
+    );
+
+    expect_failure(
+        &mut svm,
+        &payer,
+        direct_transfer,
+        "Direct Core transfer of frozen NFT",
+    );
+
+    // Unstake before attempting a valid transfer.
+    let reward_ata =
+        anchor_spl::associated_token::get_associated_token_address(&owner_key, &reward_mint);
+
+    let unstake_instruction = Instruction::new_with_bytes(
+        program_id,
+        &nft_staking_core::instruction::Unstake {}.data(),
+        nft_staking_core::accounts::Unstake {
+            owner: owner_key,
+            asset: asset_key,
+            collection: collection_key,
+            config,
+            stake_account,
+            reward_mint,
+            reward_ata,
+            core_program: mpl_core::ID,
+            token_program: anchor_spl::token::ID,
+            associated_token_program: anchor_spl::associated_token::ID,
+            system_program: system_program::ID,
+        }
+        .to_account_metas(None),
+    );
+
+    send_instruction(
+        &mut svm,
+        &payer,
+        unstake_instruction,
+        &[],
+        "Unstake Oracle-enabled NFT",
+    );
+
+    // Test 5: Actual transfer during permitted hours.
+    send_instruction(
+        &mut svm,
+        &payer,
+        transfer_instruction.clone(),
+        &[],
+        "Transfer NFT during permitted hours",
+    );
+
+    let asset_data = svm.get_account(&asset_key).unwrap();
+
+    let asset_state = mpl_core::accounts::BaseAssetV1::from_bytes(&asset_data.data).unwrap();
+
+    assert_eq!(asset_state.owner, recipient);
+
+    println!("New NFT ownership verified");
+
+    // Test 6: Previous owner cannot transfer again.
+    expect_failure(
+        &mut svm,
+        &payer,
+        transfer_instruction,
+        "Unauthorized transfer by previous owner",
+    );
+
+    println!("ALL ORACLE TRANSFER SCENARIOS PASSED");
 }
