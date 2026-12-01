@@ -1,0 +1,31 @@
+.anchor
+.DS_Store
+target
+**/*.rs.bk
+node_modules
+test-ledger
+.yarn
+.surfpool
+
+# Build artifacts
+/target/
+node_modules/
+.anchor/
+
+# Temporary files
+*.bak
+*.log
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Private wallet files
+id.json
+*-keypair.json
+*wallet*.json
+
+# Editor files
+.vscode/
+.idea/

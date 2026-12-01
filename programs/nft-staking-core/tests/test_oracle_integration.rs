@@ -534,4 +534,95 @@ fn test_oracle_initialization_and_crank() {
     );
 
     println!("ALL ORACLE TRANSFER SCENARIOS PASSED");
+
+    // Advance to closing time without refreshing the Oracle.
+    clock.unix_timestamp = SECONDS_PER_DAY as i64 + ORACLE_CLOSE_TIME as i64;
+
+    svm.set_sysvar(&clock);
+
+    let data = svm.get_account(&oracle).unwrap();
+
+    let state = OracleState::try_deserialize(&mut data.data.as_slice()).unwrap();
+
+    // Oracle still contains Pass from the opening crank.
+    assert_eq!(state.transfer_result, 2);
+
+    let reverse_transfer = Instruction::new_with_bytes(
+        program_id,
+        &nft_staking_core::instruction::TransferNft {}.data(),
+        nft_staking_core::accounts::TransferNft {
+            owner: recipient,
+            asset: asset_key,
+            collection: collection_key,
+            new_owner: owner_key,
+            config,
+            oracle,
+            core_program: mpl_core::ID,
+            system_program: system_program::ID,
+        }
+        .to_account_metas(None),
+    );
+
+    expect_failure(
+        &mut svm,
+        &caller,
+        reverse_transfer,
+        "Closing-time transfer with stale Pass Oracle",
+    );
+
+    let asset_data = svm.get_account(&asset_key).unwrap();
+
+    let asset_state = mpl_core::accounts::BaseAssetV1::from_bytes(&asset_data.data).unwrap();
+
+    assert_eq!(asset_state.owner, recipient);
+
+    println!("Actual clock protects against stale Pass");
+
+    // Simulate a vault with no spendable SOL.
+    let mut vault_account = svm.get_account(&vault).unwrap();
+
+    let rent = svm.get_sysvar::<anchor_lang::prelude::Rent>();
+
+    vault_account.lamports = rent.minimum_balance(0);
+
+    let reserve = vault_account.lamports;
+
+    svm.set_account(vault, vault_account).unwrap();
+
+    let caller_before = svm.get_account(&recipient).unwrap().lamports;
+
+    let empty_vault_crank = Instruction::new_with_bytes(
+        program_id,
+        &nft_staking_core::instruction::UpdateOracle {}.data(),
+        nft_staking_core::accounts::UpdateOracle {
+            caller: recipient,
+            config,
+            oracle,
+            vault,
+            system_program: system_program::ID,
+        }
+        .to_account_metas(None),
+    );
+
+    send_instruction(
+        &mut svm,
+        &payer,
+        empty_vault_crank,
+        &[&caller],
+        "Oracle update with insufficient vault funds",
+    );
+
+    let data = svm.get_account(&oracle).unwrap();
+
+    let state = OracleState::try_deserialize(&mut data.data.as_slice()).unwrap();
+
+    assert_eq!(state.transfer_result, 1);
+
+    assert_eq!(svm.get_account(&vault).unwrap().lamports, reserve);
+
+    assert_eq!(svm.get_account(&recipient).unwrap().lamports, caller_before);
+
+    println!("Oracle updated without paying reward");
+    println!("Vault rent reserve preserved");
+    println!("FINAL ORACLE EDGE CASES PASSED");
 }

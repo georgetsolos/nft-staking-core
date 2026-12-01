@@ -1,0 +1,364 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.24s
+     Running unittests src/lib.rs (target/debug/deps/nft_staking_core-742e15eb6c8476c4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/test_core_program.rs (target/debug/deps/test_core_program-6ba0aaf84bce334e)
+
+running 1 test
+Metaplex Core loaded successfully
+test test_load_metaplex_core ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running tests/test_initialize.rs (target/debug/deps/test_initialize-7d02f89df407b6c2)
+
+running 1 test
+test test_initialize ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running tests/test_oracle.rs (target/debug/deps/test_oracle-2ad73a130a9f6cfc)
+
+running 13 tests
+test test_closing_crank_reward_window ... ok
+test test_crank_outside_reward_window ... ok
+test test_invalid_oracle_timestamp ... ok
+test test_next_day_crank_boundary ... ok
+test test_next_day_transfer ... ok
+test test_opening_crank_reward_window ... ok
+test test_seconds_since_midnight ... ok
+test test_transfer_at_closing ... ok
+test test_transfer_at_midday ... ok
+test test_transfer_at_midnight ... ok
+test test_transfer_at_opening ... ok
+test test_transfer_before_closing ... ok
+test test_transfer_before_opening ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/test_oracle_integration.rs (target/debug/deps/test_oracle_integration-e0bfdf09dee4e79d)
+
+running 1 test
+SUCCESS: Create Oracle collection
+SUCCESS: Initialize staking configuration
+SUCCESS: Initialize collection Oracle
+Oracle initialized at 08:00 UTC
+Transfer validation: Rejected
+Oracle validation bytes verified
+SUCCESS: Fund Oracle reward vault
+SUCCESS: Permissionless opening crank
+Opening crank reward verified
+SUCCESS: Repeated opening crank
+Duplicate crank payment prevented
+SUCCESS: Permissionless closing crank
+Closing crank reward verified
+Final vault balance: 0.098 SOL
+ORACLE INITIALIZATION AND CRANK TEST PASSED
+SUCCESS: Create Oracle-enabled NFT
+REJECTED AS EXPECTED: Transfer outside permitted hours
+FailedTransactionMetadata {
+    err: InstructionError(
+        0,
+        Custom(
+            6011,
+        ),
+    ),
+    meta: TransactionMetadata {
+        signature: 5HxP1HJKnep2K1vqD3wWde4eey7F8FwE2bSxisEkNRdQwwxGa31Dx57CRj94h1RWCzVwVzb2c4sbVHQqMFoNEHUP,
+        logs: [
+            "Program EKRdf77Yjdqaxt9qYufdroJEtHbydVhj8cqJjGFVmJM8 invoke [1]",
+            "Program log: Instruction: TransferNft",
+            "Program log: AnchorError thrown in programs/nft-staking-core/src/instructions/transfer_nft.rs:60. Error Code: TransferNotAllowed. Error Number: 6011. Error Message: NFT transfer is outside permitted hours.",
+            "Program EKRdf77Yjdqaxt9qYufdroJEtHbydVhj8cqJjGFVmJM8 consumed 8708 of 200000 compute units",
+            "Program EKRdf77Yjdqaxt9qYufdroJEtHbydVhj8cqJjGFVmJM8 failed: custom program error: 0x177b",
+        ],
+        inner_instructions: [
+            [],
+        ],
+        compute_units_consumed: 8708,
+        return_data: TransactionReturnData {
+            program_id: EKRdf77Yjdqaxt9qYufdroJEtHbydVhj8cqJjGFVmJM8,
+            data: [],
+        },
+        fee: 5000,
+    },
+}
+REJECTED AS EXPECTED: Direct Core transfer with rejected Oracle
+FailedTransactionMetadata {
+    err: InstructionError(
+        0,
+        Custom(
+            9,
+        ),
+    ),
+    meta: TransactionMetadata {
+        signature: hSk34BcMTVzvNKBhXmJSJNWo7zuC7v7dcFUbyqwFvzUui62cTucCA6U4PfqYgWrmamhW9bPNYJfTUgX8U1U8ch7,
+        logs: [
+            "Program CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d invoke [1]",
+            "Program log: Instruction: Transfer",
+            "Program log: programs/mpl-core/src/state/asset.rs:293:Approve",
+            "Program log: programs/mpl-core/src/plugins/lifecycle.rs:806:Reject",
+            "Program log: Error: Custom program error: 0x9",
+            "Program CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d consumed 8893 of 200000 compute units",
+            "Program CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d failed: custom program error: 0x9",
+        ],
+        inner_instructions: [
+            [],
+        ],
+        compute_units_consumed: 8893,
+        return_data: TransactionReturnData {
+            program_id: CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d,
+            data: [],
+        },
+        fee: 5000,
+    },
+}
+NFT ownership preserved after rejected transfers
+REJECTED AS EXPECTED: Transfer with stale rejected Oracle
+FailedTransactionMetadata {
+    err: InstructionError(
+        0,
+        Custom(
+            6011,
+        ),
+    ),
+    meta: TransactionMetadata {
+        signature: 5vdU43GYkTeDwT17uBLdgXHiwKcJZKKSj1eAtFxyebYrVZdekSXT9SjGhz7Pwo9WzJkmNAUDrw7AcG1bkXpkfkgc,
+        logs: [
+            "Program EKRdf77Yjdqaxt9qYufdroJEtHbydVhj8cqJjGFVmJM8 invoke [1]",
+            "Program log: Instruction: TransferNft",
+            "Program log: AnchorError thrown in programs/nft-staking-core/src/instructions/transfer_nft.rs:63. Error Code: TransferNotAllowed. Error Number: 6011. Error Message: NFT transfer is outside permitted hours.",
+            "Program EKRdf77Yjdqaxt9qYufdroJEtHbydVhj8cqJjGFVmJM8 consumed 8710 of 200000 compute units",
+            "Program EKRdf77Yjdqaxt9qYufdroJEtHbydVhj8cqJjGFVmJM8 failed: custom program error: 0x177b",
+        ],
+        inner_instructions: [
+            [],
+        ],
+        compute_units_consumed: 8710,
+        return_data: TransactionReturnData {
+            program_id: EKRdf77Yjdqaxt9qYufdroJEtHbydVhj8cqJjGFVmJM8,
+            data: [],
+        },
+        fee: 5000,
+    },
+}
+SUCCESS: Next-day opening crank
+SUCCESS: Stake Oracle-enabled NFT
+REJECTED AS EXPECTED: Transfer frozen NFT during permitted hours
+FailedTransactionMetadata {
+    err: InstructionError(
+        0,
+        Custom(
+            9,
+        ),
+    ),
+    meta: TransactionMetadata {
+        signature: 4HwGpdRcK74rfxw8pGipDLZudCjTMVAvxni3TiN4H862nJhStWfJBRUj5bWK61fQHoDhJtXjizJYsaQ5doLcyQeY,
+        logs: [
+            "Program EKRdf77Yjdqaxt9qYufdroJEtHbydVhj8cqJjGFVmJM8 invoke [1]",
+            "Program log: Instruction: TransferNft",
+            "Program CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d invoke [2]",
+            "Program log: Instruction: Transfer",
+            "Program log: programs/mpl-core/src/state/asset.rs:293:Approve",
+            "Program log: programs/mpl-core/src/plugins/internal/owner_managed/freeze_delegate.rs:59:Reject",
+            "Program log: programs/mpl-core/src/plugins/lifecycle.rs:739:Reject",
+            "Program log: Error: Custom program error: 0x9",
+            "Program CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d consumed 9897 of 189060 compute units",
+            "Program CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d failed: custom program error: 0x9",
+            "Program EKRdf77Yjdqaxt9qYufdroJEtHbydVhj8cqJjGFVmJM8 consumed 20837 of 200000 compute units",
+            "Program EKRdf77Yjdqaxt9qYufdroJEtHbydVhj8cqJjGFVmJM8 failed: custom program error: 0x9",
+        ],
+        inner_instructions: [
+            [
+                InnerInstruction {
+                    instruction: CompiledInstruction {
+                        program_id_index: 6,
+                        accounts: [
+                            1,
+                            5,
+                            0,
+                            0,
+                            4,
+                            2,
+                            6,
+                            3,
+                        ],
+                        data: [
+                            14,
+                            0,
+                        ],
+                    },
+                    stack_height: 2,
+                },
+            ],
+        ],
+        compute_units_consumed: 20837,
+        return_data: TransactionReturnData {
+            program_id: CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d,
+            data: [],
+        },
+        fee: 5000,
+    },
+}
+REJECTED AS EXPECTED: Direct Core transfer of frozen NFT
+FailedTransactionMetadata {
+    err: InstructionError(
+        0,
+        Custom(
+            9,
+        ),
+    ),
+    meta: TransactionMetadata {
+        signature: 4zN1UD9RYQ1PqbQ3ctNXLgoURSk3i3F75kVA6PB5fPaFuH77KtSU9NS4ZvKUdQsGDo3sEp7NQibGLdtDokzt4Mms,
+        logs: [
+            "Program CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d invoke [1]",
+            "Program log: Instruction: Transfer",
+            "Program log: programs/mpl-core/src/state/asset.rs:293:Approve",
+            "Program log: programs/mpl-core/src/plugins/internal/owner_managed/freeze_delegate.rs:59:Reject",
+            "Program log: programs/mpl-core/src/plugins/lifecycle.rs:739:Reject",
+            "Program log: Error: Custom program error: 0x9",
+            "Program CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d consumed 9897 of 200000 compute units",
+            "Program CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d failed: custom program error: 0x9",
+        ],
+        inner_instructions: [
+            [],
+        ],
+        compute_units_consumed: 9897,
+        return_data: TransactionReturnData {
+            program_id: CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d,
+            data: [],
+        },
+        fee: 5000,
+    },
+}
+SUCCESS: Unstake Oracle-enabled NFT
+SUCCESS: Transfer NFT during permitted hours
+New NFT ownership verified
+REJECTED AS EXPECTED: Unauthorized transfer by previous owner
+FailedTransactionMetadata {
+    err: InstructionError(
+        0,
+        Custom(
+            6001,
+        ),
+    ),
+    meta: TransactionMetadata {
+        signature: WCaH7GxwitbRhdDQLwWDW9KJQ8BW8VrzcVUFNMP2f2L2ekdiqtUfxxCHrRPzoTqKuLZEzRZsAMxB3KVnabV2TLe,
+        logs: [
+            "Program EKRdf77Yjdqaxt9qYufdroJEtHbydVhj8cqJjGFVmJM8 invoke [1]",
+            "Program log: Instruction: TransferNft",
+            "Program log: AnchorError thrown in programs/nft-staking-core/src/instructions/transfer_nft.rs:73. Error Code: InvalidOwner. Error Number: 6001. Error Message: Invalid NFT owner.",
+            "Program log: Left:",
+            "Program log: 9i42EDV9VkAi6bVfPX8UvmXZ9crnKBHWHYroeSzaRnc2",
+            "Program log: Right:",
+            "Program log: FwA87ALQ1ff3N7YBNaYecqWwq2BLDMYuTe5r43LMB2N6",
+            "Program EKRdf77Yjdqaxt9qYufdroJEtHbydVhj8cqJjGFVmJM8 consumed 10211 of 200000 compute units",
+            "Program EKRdf77Yjdqaxt9qYufdroJEtHbydVhj8cqJjGFVmJM8 failed: custom program error: 0x1771",
+        ],
+        inner_instructions: [
+            [],
+        ],
+        compute_units_consumed: 10211,
+        return_data: TransactionReturnData {
+            program_id: EKRdf77Yjdqaxt9qYufdroJEtHbydVhj8cqJjGFVmJM8,
+            data: [],
+        },
+        fee: 5000,
+    },
+}
+ALL ORACLE TRANSFER SCENARIOS PASSED
+REJECTED AS EXPECTED: Closing-time transfer with stale Pass Oracle
+FailedTransactionMetadata {
+    err: InstructionError(
+        0,
+        Custom(
+            6011,
+        ),
+    ),
+    meta: TransactionMetadata {
+        signature: 6537HDCcQLSoFyUcwqAsBHGH7ETZB5hk6ioq7D455oXLcJnQWipwj2t2MV7MzXHzMbQk5ECCjdfjPzdKHZ1jELjq,
+        logs: [
+            "Program EKRdf77Yjdqaxt9qYufdroJEtHbydVhj8cqJjGFVmJM8 invoke [1]",
+            "Program log: Instruction: TransferNft",
+            "Program log: AnchorError thrown in programs/nft-staking-core/src/instructions/transfer_nft.rs:60. Error Code: TransferNotAllowed. Error Number: 6011. Error Message: NFT transfer is outside permitted hours.",
+            "Program EKRdf77Yjdqaxt9qYufdroJEtHbydVhj8cqJjGFVmJM8 consumed 8708 of 200000 compute units",
+            "Program EKRdf77Yjdqaxt9qYufdroJEtHbydVhj8cqJjGFVmJM8 failed: custom program error: 0x177b",
+        ],
+        inner_instructions: [
+            [],
+        ],
+        compute_units_consumed: 8708,
+        return_data: TransactionReturnData {
+            program_id: EKRdf77Yjdqaxt9qYufdroJEtHbydVhj8cqJjGFVmJM8,
+            data: [],
+        },
+        fee: 5000,
+    },
+}
+Actual clock protects against stale Pass
+SUCCESS: Oracle update with insufficient vault funds
+Oracle updated without paying reward
+Vault rent reserve preserved
+FINAL ORACLE EDGE CASES PASSED
+test test_oracle_initialization_and_crank ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+
+     Running tests/test_rewards.rs (target/debug/deps/test_rewards-71235820ed9c8e0e)
+
+running 6 tests
+test test_half_day_reward ... ok
+test test_invalid_timestamp ... ok
+test test_burn_reward_amount ... ok
+test test_one_day_reward ... ok
+test test_repeated_claims_preserve_rewards ... ok
+test test_zero_elapsed_time ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/test_staking.rs (target/debug/deps/test_staking-7030ef48e43f515b)
+
+running 1 test
+SUCCESS: Create Core collection
+SUCCESS: Initialize NFT staking
+Initial total_staked: 0
+SUCCESS: Create Core NFT
+SUCCESS: Stake Core NFT
+Stake account verified
+FreezeDelegate verified
+BurnDelegate verified
+Collection total_staked: 1
+SUCCESS: Claim rewards without unstaking
+Reward balance verified: 10 tokens
+NFT remains frozen after claiming
+Collection total_staked remains 1
+SUCCESS: Unstake Core NFT
+Stake account closed
+NFT ownership preserved
+Staking delegates removed
+Reward balance verified: 20 tokens
+Collection total_staked: 0
+SUCCESS: Restake Core NFT
+Collection total_staked: 1
+SUCCESS: Burn staked Core NFT
+NFT permanently burned
+Stake account closed after burning
+Final reward balance: 1030 tokens
+Collection total_staked: 0
+Collection total_staked: 0
+Duplicate burn correctly rejected
+ALL MANDATORY STAKING SCENARIOS PASSED
+NFT staking integration test completed
+test test_initialize_and_stake_nft ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+   Doc-tests nft_staking_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
