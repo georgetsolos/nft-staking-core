@@ -22,6 +22,8 @@ custom-panic = []
 
 [dependencies]
 anchor-lang = "1.2.1"
+anchor-spl = "=1.2.2"
+mpl-core = "=0.12.1"
 
 [dev-dependencies]
 litesvm = "0.10.0"
