@@ -261,5 +261,92 @@ fn test_initialize_and_stake_nft() {
     assert_eq!(total_staked.value, "1");
 
     println!("Collection total_staked: 1");
+
+    // Advance the simulated clock by one day.
+    let mut clock = svm.get_sysvar::<anchor_lang::prelude::Clock>();
+
+    clock.unix_timestamp = stake_state.last_claimed_at + 86_400;
+
+    svm.set_sysvar(&clock);
+
+    let reward_ata =
+        anchor_spl::associated_token::get_associated_token_address(&owner_key, &reward_mint);
+
+    let claim_instruction = Instruction::new_with_bytes(
+        program_id,
+        &nft_staking_core::instruction::ClaimRewards {}.data(),
+        nft_staking_core::accounts::ClaimRewards {
+            owner: owner_key,
+            asset: asset_key,
+            collection: collection_key,
+            config,
+            stake_account,
+            reward_mint,
+            reward_ata,
+            token_program: anchor_spl::token::ID,
+            associated_token_program: anchor_spl::associated_token::ID,
+            system_program: system_program::ID,
+        }
+        .to_account_metas(None),
+    );
+
+    send_instruction(
+        &mut svm,
+        &payer,
+        claim_instruction,
+        &[],
+        "Claim rewards without unstaking",
+    );
+
+    // Verify the user's SPL reward balance.
+    let reward_data = svm.get_account(&reward_ata).unwrap();
+
+    let reward_state =
+        anchor_spl::token::TokenAccount::try_deserialize(&mut reward_data.data.as_slice()).unwrap();
+
+    assert_eq!(reward_state.amount, DAILY_REWARD);
+
+    println!("Reward balance verified: 10 tokens");
+
+    // Verify that the staking account remains active.
+    let updated_stake = svm.get_account(&stake_account).unwrap();
+
+    let updated_state = StakeAccount::try_deserialize(&mut updated_stake.data.as_slice()).unwrap();
+
+    assert_eq!(updated_state.total_claimed, DAILY_REWARD);
+
+    assert_eq!(updated_state.last_claimed_at, clock.unix_timestamp);
+
+    // Verify that the NFT is still frozen.
+    let mut updated_asset = svm.get_account(&asset_key).unwrap();
+
+    let updated_asset_info = AccountInfo::new(
+        &asset_key,
+        false,
+        false,
+        &mut updated_asset.lamports,
+        &mut updated_asset.data,
+        &updated_asset.owner,
+        false,
+    );
+
+    let (_, freeze, _) = fetch_plugin::<mpl_core::accounts::BaseAssetV1, FreezeDelegate>(
+        &updated_asset_info,
+        PluginType::FreezeDelegate,
+    )
+    .unwrap();
+
+    assert!(freeze.frozen);
+
+    let updated_config = svm.get_account(&config).unwrap();
+
+    let updated_config_state =
+        StakingConfig::try_deserialize(&mut updated_config.data.as_slice()).unwrap();
+
+    assert_eq!(updated_config_state.total_staked, 1);
+
+    println!("NFT remains frozen after claiming");
+    println!("Collection total_staked remains 1");
+
     println!("NFT staking integration test completed");
 }
