@@ -15,11 +15,18 @@ declare_id!("EKRdf77Yjdqaxt9qYufdroJEtHbydVhj8cqJjGFVmJM8");
 pub mod nft_staking_core {
     use super::*;
 
+    // Temporary baseline instruction.
     pub fn initialize(ctx: Context<Initialize>) -> Result<()> {
         crate::instructions::initialize::handle_initialize(ctx)
     }
 
+    // Temporary baseline instruction.
     pub fn increment(ctx: Context<Increment>) -> Result<()> {
         crate::instructions::increment::handle_increment(ctx)
+    }
+
+    // Initialize the NFT staking program.
+    pub fn initialize_staking(ctx: Context<InitializeStaking>) -> Result<()> {
+        crate::instructions::initialize_staking::handle_initialize_staking(ctx)
     }
 }
