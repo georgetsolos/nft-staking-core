@@ -34,4 +34,12 @@ pub mod nft_staking_core {
     pub fn claim_rewards(ctx: Context<ClaimRewards>) -> Result<()> {
         crate::instructions::claim_rewards::handle_claim_rewards(ctx)
     }
+
+    pub fn unstake(ctx: Context<Unstake>) -> Result<()> {
+        crate::instructions::unstake::handle_unstake(ctx)
+    }
+
+    pub fn burn_staked_nft(ctx: Context<BurnStakedNft>) -> Result<()> {
+        crate::instructions::burn_staked_nft::handle_burn_staked_nft(ctx)
+    }
 }

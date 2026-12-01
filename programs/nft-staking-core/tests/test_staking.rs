@@ -348,5 +348,258 @@ fn test_initialize_and_stake_nft() {
     println!("NFT remains frozen after claiming");
     println!("Collection total_staked remains 1");
 
+    // STEP 9: Advance time by another day.
+    clock.unix_timestamp += 86_400;
+    svm.set_sysvar(&clock);
+
+    // Unstake the NFT and receive pending rewards.
+    let unstake_instruction = Instruction::new_with_bytes(
+        program_id,
+        &nft_staking_core::instruction::Unstake {}.data(),
+        nft_staking_core::accounts::Unstake {
+            owner: owner_key,
+            asset: asset_key,
+            collection: collection_key,
+            config,
+            stake_account,
+            reward_mint,
+            reward_ata,
+            core_program: mpl_core::ID,
+            token_program: anchor_spl::token::ID,
+            associated_token_program: anchor_spl::associated_token::ID,
+            system_program: system_program::ID,
+        }
+        .to_account_metas(None),
+    );
+
+    send_instruction(
+        &mut svm,
+        &payer,
+        unstake_instruction,
+        &[],
+        "Unstake Core NFT",
+    );
+
+    // Verify that the stake PDA is closed.
+    assert!(svm
+        .get_account(&stake_account)
+        .map_or(true, |account| account.lamports == 0));
+
+    println!("Stake account closed");
+
+    // Verify the NFT still exists.
+    let mut unstaked_asset = svm.get_account(&asset_key).unwrap();
+
+    let unstaked_asset_info = AccountInfo::new(
+        &asset_key,
+        false,
+        false,
+        &mut unstaked_asset.lamports,
+        &mut unstaked_asset.data,
+        &unstaked_asset.owner,
+        false,
+    );
+
+    let asset_state = mpl_core::accounts::BaseAssetV1::try_from(&unstaked_asset_info).unwrap();
+
+    assert_eq!(asset_state.owner, owner_key);
+
+    // Verify that both staking plugins were removed.
+    assert!(
+        fetch_plugin::<mpl_core::accounts::BaseAssetV1, FreezeDelegate>(
+            &unstaked_asset_info,
+            PluginType::FreezeDelegate,
+        )
+        .is_err()
+    );
+
+    assert!(
+        fetch_plugin::<mpl_core::accounts::BaseAssetV1, BurnDelegate>(
+            &unstaked_asset_info,
+            PluginType::BurnDelegate,
+        )
+        .is_err()
+    );
+
+    println!("NFT ownership preserved");
+    println!("Staking delegates removed");
+
+    // Verify the reward balance is now 20 tokens.
+    let reward_data = svm.get_account(&reward_ata).unwrap();
+
+    let reward_state =
+        anchor_spl::token::TokenAccount::try_deserialize(&mut reward_data.data.as_slice()).unwrap();
+
+    assert_eq!(reward_state.amount, 2 * DAILY_REWARD);
+
+    println!("Reward balance verified: 20 tokens");
+
+    // Helper: verify both staking counters.
+    let verify_total = |svm: &LiteSVM, expected: u64| {
+        let config_data = svm.get_account(&config).unwrap();
+
+        let config_state =
+            StakingConfig::try_deserialize(&mut config_data.data.as_slice()).unwrap();
+
+        assert_eq!(config_state.total_staked, expected);
+
+        let mut collection_data = svm.get_account(&collection_key).unwrap();
+
+        let collection_info = AccountInfo::new(
+            &collection_key,
+            false,
+            false,
+            &mut collection_data.lamports,
+            &mut collection_data.data,
+            &collection_data.owner,
+            false,
+        );
+
+        let (_, attributes, _) =
+            fetch_collection_plugin::<Attributes>(&collection_info, PluginType::Attributes)
+                .unwrap();
+
+        let total = attributes
+            .attribute_list
+            .iter()
+            .find(|attribute| attribute.key == TOTAL_STAKED_ATTRIBUTE)
+            .unwrap();
+
+        assert_eq!(total.value, expected.to_string());
+
+        println!("Collection total_staked: {}", expected);
+    };
+
+    verify_total(&svm, 0);
+
+    // STEP 10: Restake the same NFT.
+    // Refresh the blockhash to avoid duplicate transactions.
+    svm.expire_blockhash();
+
+    let restake_instruction = Instruction::new_with_bytes(
+        program_id,
+        &nft_staking_core::instruction::Stake {}.data(),
+        nft_staking_core::accounts::Stake {
+            owner: owner_key,
+            asset: asset_key,
+            collection: collection_key,
+            config,
+            stake_account,
+            core_program: mpl_core::ID,
+            system_program: system_program::ID,
+        }
+        .to_account_metas(None),
+    );
+
+    send_instruction(
+        &mut svm,
+        &payer,
+        restake_instruction,
+        &[],
+        "Restake Core NFT",
+    );
+
+    verify_total(&svm, 1);
+
+    // Verify a fresh staking account was created.
+    let restaked_data = svm.get_account(&stake_account).unwrap();
+
+    let restaked_state = StakeAccount::try_deserialize(&mut restaked_data.data.as_slice()).unwrap();
+
+    assert_eq!(restaked_state.total_claimed, 0);
+
+    // STEP 11: Advance time by another day.
+    clock.unix_timestamp = restaked_state.last_claimed_at + 86_400;
+
+    svm.set_sysvar(&clock);
+
+    // Burn the staked NFT.
+    let burn_instruction = Instruction::new_with_bytes(
+        program_id,
+        &nft_staking_core::instruction::BurnStakedNft {}.data(),
+        nft_staking_core::accounts::BurnStakedNft {
+            owner: owner_key,
+            asset: asset_key,
+            collection: collection_key,
+            config,
+            stake_account,
+            reward_mint,
+            reward_ata,
+            core_program: mpl_core::ID,
+            token_program: anchor_spl::token::ID,
+            associated_token_program: anchor_spl::associated_token::ID,
+            system_program: system_program::ID,
+        }
+        .to_account_metas(None),
+    );
+
+    send_instruction(
+        &mut svm,
+        &payer,
+        burn_instruction.clone(),
+        &[],
+        "Burn staked Core NFT",
+    );
+
+    // Verify the stake account is closed.
+    assert!(svm
+        .get_account(&stake_account)
+        .map_or(true, |account| account.lamports == 0));
+
+    // Verify the NFT no longer exists as a valid Core asset.
+    if let Some(burned_asset) = svm.get_account(&asset_key) {
+        if burned_asset.lamports > 0 {
+            let is_live_asset = mpl_core::accounts::BaseAssetV1::from_bytes(&burned_asset.data)
+                .map(|asset| asset.key == mpl_core::types::Key::AssetV1)
+                .unwrap_or(false);
+
+            assert!(!is_live_asset);
+        }
+    }
+
+    println!("NFT permanently burned");
+    println!("Stake account closed after burning");
+
+    // Verify the final reward balance.
+    let reward_data = svm.get_account(&reward_ata).unwrap();
+
+    let reward_state =
+        anchor_spl::token::TokenAccount::try_deserialize(&mut reward_data.data.as_slice()).unwrap();
+
+    let expected_reward = 3 * DAILY_REWARD + BURN_BONUS;
+
+    assert_eq!(reward_state.amount, expected_reward);
+
+    println!("Final reward balance: 1030 tokens");
+
+    verify_total(&svm, 0);
+
+    // STEP 12: Reject a second burn attempt.
+    svm.expire_blockhash();
+
+    let message = Message::new_with_blockhash(
+        &[burn_instruction],
+        Some(&payer.pubkey()),
+        &svm.latest_blockhash(),
+    );
+
+    let transaction =
+        VersionedTransaction::try_new(VersionedMessage::Legacy(message), &[&payer]).unwrap();
+
+    assert!(svm.send_transaction(transaction).is_err());
+
+    // Verify that the failed burn minted no additional rewards.
+    let reward_data = svm.get_account(&reward_ata).unwrap();
+
+    let reward_state =
+        anchor_spl::token::TokenAccount::try_deserialize(&mut reward_data.data.as_slice()).unwrap();
+
+    assert_eq!(reward_state.amount, expected_reward);
+
+    verify_total(&svm, 0);
+
+    println!("Duplicate burn correctly rejected");
+    println!("ALL MANDATORY STAKING SCENARIOS PASSED");
+
     println!("NFT staking integration test completed");
 }
